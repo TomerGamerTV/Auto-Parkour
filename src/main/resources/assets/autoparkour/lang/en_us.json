@@ -1,0 +1,17 @@
+{
+    "key.autoparkour.toggle": "Toggle Auto Parkour",
+    "key.category.autoparkour.autoparkour": "Auto Parkour",
+    "message.autoparkour.enabled": "Auto Parkour \u00A7aEnabled",
+    "message.autoparkour.disabled": "Auto Parkour \u00A7cDisabled",
+    "title.autoparkour.config": "Auto Parkour Settings",
+    "category.autoparkour.general": "General",
+    "option.autoparkour.auto_parkour": "Auto Parkour Enabled",
+    "option.autoparkour.auto_sprint": "Auto Sprint",
+    "option.autoparkour.min_depth": "Min Depth",
+    "option.autoparkour.min_depth.tooltip": "Minimum depth of the drop before auto-jump triggers.",
+    "option.autoparkour.edge_distance": "Edge Distance",
+    "option.autoparkour.edge_distance.tooltip": "How close you need to be to the edge (in meters) to auto-jump.",
+    "option.autoparkour.sneak_jump": "Jump while sneaking",
+    "option.autoparkour.cooldown": "Jump Cooldown (Ticks)",
+    "option.autoparkour.cooldown.tooltip": "Number of ticks to wait before auto-jumping again. Prevents double jumps upon landing."
+}

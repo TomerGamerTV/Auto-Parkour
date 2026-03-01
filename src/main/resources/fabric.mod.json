@@ -1,0 +1,35 @@
+{
+	"schemaVersion": 1,
+	"id": "autoparkour",
+	"version": "${version}",
+	"name": "Auto Parkour",
+	"description": "Auto jump when you're reaching the edge of a block. Also supports auto sprint functionality.",
+	"authors": [
+		"TomerGamerTV"
+	],
+	"contact": {
+		"homepage": "https://github.com/TomerGamerTV",
+		"sources": "https://github.com/TomerGamerTV/AutoParkour"
+	},
+	"license": "CC0-1.0",
+	"icon": "assets/autoparkour/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"client": [
+			"com.tomergamertv.autoparkour.AutoParkourClient"
+		],
+		"modmenu": [
+			"com.tomergamertv.autoparkour.config.ModMenuIntegration"
+		]
+	},
+	"mixins": [
+		"autoparkour.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.16.9",
+		"minecraft": "~1.21.1",
+		"java": ">=21",
+		"fabric-api": "*",
+		"cloth-config": "*"
+	}
+}
