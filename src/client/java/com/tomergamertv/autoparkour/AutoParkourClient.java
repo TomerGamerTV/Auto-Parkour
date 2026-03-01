@@ -11,7 +11,6 @@ import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
-import net.minecraft.text.Text;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.client.gui.DrawContext;
@@ -92,7 +91,7 @@ public class AutoParkourClient implements ClientModInitializer {
                 }
 
                 int textWidth = client.textRenderer.getWidth(currentMessage);
-                drawContext.drawTextWithShadow(client.textRenderer, currentMessage, (width - textWidth) / 2, y, 0xFFFFFF);
+                drawContext.drawTextWithShadow(client.textRenderer, currentMessage, (width - textWidth) / 2, y, 0xFFFFFFFF);
             }
         });
     }
