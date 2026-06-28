@@ -1,65 +1,67 @@
 package com.tomergamertv.autoparkour;
 
 import com.tomergamertv.autoparkour.config.ModConfig;
+import com.tomergamertv.autoparkour.mixin.GuiAccessor;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.client.gui.DrawContext;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import com.tomergamertv.autoparkour.mixin.InGameHudAccessor;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.KeyMapping;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.resources.Identifier;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import org.lwjgl.glfw.GLFW;
 
 @Environment(EnvType.CLIENT)
 public class AutoParkourClient implements ClientModInitializer {
-    public static KeyBinding toggleKey;
+    public static KeyMapping toggleKey;
     private int jumpCooldown = 0;
     private int messageTicks = 0;
-    private Text currentMessage = null;
+    private Component currentMessage = null;
 
     @Override
     public void onInitializeClient() {
         ModConfig.load();
 
-        toggleKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+        toggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.autoparkour.toggle",
+                InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_P,
-                KeyBinding.Category.create(net.minecraft.util.Identifier.of("autoparkour", "autoparkour"))
+                KeyMapping.Category.register(Identifier.fromNamespaceAndPath("autoparkour", "autoparkour"))
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (toggleKey.wasPressed()) {
+            while (toggleKey.consumeClick()) {
                 ModConfig.INSTANCE.autoParkourEnabled = !ModConfig.INSTANCE.autoParkourEnabled;
                 ModConfig.save();
                 
                 if (client.player != null) {
-                    currentMessage = Text.translatable(
+                    currentMessage = Component.translatable(
                             ModConfig.INSTANCE.autoParkourEnabled ? "message.autoparkour.enabled" : "message.autoparkour.disabled"
                     );
                     messageTicks = 60;
                 }
             }
 
-            ClientPlayerEntity player = client.player;
+            LocalPlayer player = client.player;
             if (player == null) return;
 
             // Auto Sprint
-            if (ModConfig.INSTANCE.autoSprintEnabled && !player.isSneaking() && !player.isSprinting() && player.input.hasForwardMovement() && !player.isSubmergedInWater() && !player.isGliding()) {
+            if (ModConfig.INSTANCE.autoSprintEnabled && !player.isCrouching() && !player.isSprinting() && player.input.hasForwardImpulse() && !player.isInWater() && !player.isFallFlying()) {
                 player.setSprinting(true);
             }
 
             if (jumpCooldown > 0) {
                 jumpCooldown--;
-                if (player.isOnGround()) {
-                    currentMessage = Text.literal("§eAuto Parkour Cooldown: " + String.format("%.1f", jumpCooldown / 20.0) + "s");
+                if (player.onGround()) {
+                    currentMessage = Component.literal("§eAuto Parkour Cooldown: " + String.format("%.1f", jumpCooldown / 20.0) + "s");
                     messageTicks = 5;
                 }
             } else if (messageTicks > 0) {
@@ -67,52 +69,57 @@ public class AutoParkourClient implements ClientModInitializer {
             }
 
             // Auto Parkour: simulate a jump if we're falling off the edge
-            if (ModConfig.INSTANCE.autoParkourEnabled && player.isOnGround() && !player.input.playerInput.jump() && jumpCooldown <= 0 && (ModConfig.INSTANCE.jumpWhileSneaking || !player.isSneaking())) {
-                if (player.getVelocity().horizontalLengthSquared() > 0.001) {
+            if (ModConfig.INSTANCE.autoParkourEnabled && player.onGround() && !player.input.keyPresses.jump() && jumpCooldown <= 0 && (ModConfig.INSTANCE.jumpWhileSneaking || !player.isCrouching())) {
+                if (player.getDeltaMovement().horizontalDistanceSqr() > 0.001) {
                     checkAndJump(player, client);
                 }
             }
         });
 
-        HudRenderCallback.EVENT.register((drawContext, pass) -> {
-            MinecraftClient client = MinecraftClient.getInstance();
-            if (client.player != null && messageTicks > 0 && currentMessage != null) {
-                int width = client.getWindow().getScaledWidth();
-                int height = client.getWindow().getScaledHeight();
-                int y = height - 68;
+        // Register HUD element using new HudElementRegistry API
+        HudElementRegistry.attachElementBefore(
+                VanillaHudElements.CHAT,
+                Identifier.fromNamespaceAndPath("autoparkour", "overlay"),
+                (graphics, deltaTracker) -> {
+                    Minecraft client = Minecraft.getInstance();
+                    if (client.player != null && messageTicks > 0 && currentMessage != null) {
+                        int width = client.getWindow().getGuiScaledWidth();
+                        int height = client.getWindow().getGuiScaledHeight();
+                        int y = height - 68;
 
-                if (client.player.experienceLevel > 0) {
-                    y -= 6;
+                        if (client.player.experienceLevel > 0) {
+                            y -= 6;
+                        }
+
+                        GuiAccessor gui = (GuiAccessor) client.gui;
+                        if (gui.getOverlayMessageTime() > 0 && gui.getOverlayMessageString() != null) {
+                            y -= 15; // Offset above the existing active actionbar
+                        }
+
+                        int textWidth = client.font.width(currentMessage);
+                        graphics.text(client.font, currentMessage, (width - textWidth) / 2, y, 0xFFFFFFFF, true);
+                    }
                 }
-
-                InGameHudAccessor hudAccessor = (InGameHudAccessor) client.inGameHud;
-                if (hudAccessor.getOverlayRemaining() > 0 && hudAccessor.getOverlayMessage() != null) {
-                    y -= 15; // Offset above the existing active actionbar
-                }
-
-                int textWidth = client.textRenderer.getWidth(currentMessage);
-                drawContext.drawTextWithShadow(client.textRenderer, currentMessage, (width - textWidth) / 2, y, 0xFFFFFFFF);
-            }
-        });
+        );
     }
 
-    private void checkAndJump(ClientPlayerEntity player, MinecraftClient client) {
-        Vec3d velocity = player.getVelocity();
-        Vec3d horizontalVec = new Vec3d(velocity.x, 0, velocity.z);
-        if (horizontalVec.lengthSquared() < 0.00001) return;
+    private void checkAndJump(LocalPlayer player, Minecraft client) {
+        Vec3 velocity = player.getDeltaMovement();
+        if (velocity.horizontalDistanceSqr() < 0.00001) return;
 
-        Vec3d direction = horizontalVec.normalize();
-        Vec3d offset = direction.multiply(ModConfig.INSTANCE.edgeDistance);
+        Vec3 horizontalVec = new Vec3(velocity.x, 0, velocity.z);
+        Vec3 direction = horizontalVec.normalize();
+        Vec3 offset = direction.scale(ModConfig.INSTANCE.edgeDistance);
         
-        Vec3d totalOffset = new Vec3d(velocity.x, 0, velocity.z).add(offset);
+        Vec3 totalOffset = new Vec3(velocity.x, 0, velocity.z).add(offset);
 
-        Box currentBox = player.getBoundingBox();
-        Box aheadBox = currentBox.offset(totalOffset.x, 0, totalOffset.z);
+        AABB currentBox = player.getBoundingBox();
+        AABB aheadBox = currentBox.move(totalOffset.x, 0, totalOffset.z);
         // Check for collisions below the predicted box, stretching down to the minimum depth
-        Box dropBox = aheadBox.offset(0, -0.05, 0).stretch(0, -ModConfig.INSTANCE.minDepth, 0);
+        AABB dropBox = aheadBox.move(0, -0.05, 0).expandTowards(0, -ModConfig.INSTANCE.minDepth, 0);
 
-        if (client.world != null && !client.world.getBlockCollisions(player, dropBox).iterator().hasNext()) {
-            player.jump();
+        if (client.level != null && !client.level.getBlockCollisions(player, dropBox).iterator().hasNext()) {
+            player.input.makeJump();
             jumpCooldown = ModConfig.INSTANCE.minimumJumpCooldown;
         }
     }
