@@ -119,7 +119,7 @@ public class AutoParkourClient implements ClientModInitializer {
         AABB dropBox = aheadBox.move(0, -0.05, 0).expandTowards(0, -ModConfig.INSTANCE.minDepth, 0);
 
         if (client.level != null && !client.level.getBlockCollisions(player, dropBox).iterator().hasNext()) {
-            player.input.makeJump();
+            player.jumpFromGround();
             jumpCooldown = ModConfig.INSTANCE.minimumJumpCooldown;
         }
     }
