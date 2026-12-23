@@ -1,0 +1,10 @@
+# Architecture
+
+Client-only Fabric mod. Code is in `src/client`; metadata and assets are in `src/main/resources`.
+
+- `AutoParkourClient`: registers the toggle key, a client tick handler (sprint, cooldown, edge check and jump) and a HUD element for messages. From 26.4 the HUD callback receives only the graphics extractor.
+- `config/ModConfig`: settings stored as JSON in `config/autoparkour.json`.
+- `config/ModMenuIntegration`: builds the Cloth Config settings screen opened from Mod Menu.
+- `mixin/HudAccessor`: reads the current action bar message from `Hud`, so the mod's message can be placed above it.
+
+The edge check moves the player's bounding box ahead by the current velocity plus the edge distance, then looks for block collisions down to the minimum depth. If there are none, it calls `player.jumpFromGround()`.
