@@ -2,15 +2,15 @@
 
 ## FIX-001 - Action bar accessor targets the wrong class
 
-Status: Fixed on this branch, open on 26.2
+Status: Fixed on 26.2, 26.3 and 26.4.1
 
 ### Symptoms
 
-None at build time. The accessor fields cannot be resolved when the game loads the target class.
+The build passes, but the game crashes at startup with `InvalidAccessorException: No candidates were found matching overlayMessageString`.
 
 ### Root Cause
 
-`overlayMessageString` and `overlayMessageTime` are in `net.minecraft.client.gui.Hud`, but `GuiAccessor` targeted `Gui`. Class inspection shows the fields are also in `Hud` in 26.2. The resulting failure on 26.2 was not reproduced by running it.
+`overlayMessageString` and `overlayMessageTime` are in `net.minecraft.client.gui.Hud`, but `GuiAccessor` targeted `Gui`. The crash was reproduced on 26.2 at commit 3c19d89.
 
 ### Fix
 
