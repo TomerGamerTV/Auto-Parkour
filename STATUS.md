@@ -10,7 +10,7 @@ Edge jump, toggle key, auto sprint, on-screen messages and the settings screen o
 
 ## Broken
 
-Nothing known.
+Nothing known. FIX-002 (teleported back after an automatic jump) still needs a multiplayer check.
 
 ## Current Blockers
 
@@ -22,4 +22,4 @@ See `TESTING.md`.
 
 ## Next Recommended Actions
 
-Port to the next Minecraft release when it is available.
+Confirm FIX-002 on a multiplayer server, then port to the next Minecraft release when it is available.
