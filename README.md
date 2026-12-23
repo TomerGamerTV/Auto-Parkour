@@ -15,16 +15,16 @@ Auto Parkour is a client-side Minecraft mod designed to enhance your movement by
 
 ## Supported Versions
 
-- **Minecraft**: 1.21.1+ (Fabric)
-- **Java**: 21 or higher
+- **Minecraft**: 26.3 (Fabric)
+- **Java**: 25 or higher
 
 ## Dependencies
 
 To use this mod, you need to install the following:
 
-- [Fabric Loader](https://fabricmc.net/) (>= 0.16.9)
+- [Fabric Loader](https://fabricmc.net/) (>= 0.20.1)
 - [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api)
-- [Cloth Config API](https://www.curseforge.com/minecraft/mc-mods/cloth-config) (Required for the settings menu)
+- [Cloth Config API](https://www.curseforge.com/minecraft/mc-mods/cloth-config) (Required)
 - [ModMenu](https://www.curseforge.com/minecraft/mc-mods/modmenu) (Recommended to access the configuration screen)
 
 ## How to Build

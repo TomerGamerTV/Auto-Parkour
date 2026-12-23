@@ -3,7 +3,7 @@
     "package": "com.tomergamertv.autoparkour.mixin",
     "compatibilityLevel": "JAVA_25",
     "mixins": [
-        "GuiAccessor"
+        "HudAccessor"
     ],
     "injectors": {
         "defaultRequire": 1

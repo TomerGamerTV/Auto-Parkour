@@ -1,7 +1,7 @@
 package com.tomergamertv.autoparkour;
 
 import com.tomergamertv.autoparkour.config.ModConfig;
-import com.tomergamertv.autoparkour.mixin.GuiAccessor;
+import com.tomergamertv.autoparkour.mixin.HudAccessor;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -17,7 +17,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.resources.Identifier;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import org.lwjgl.glfw.GLFW;
 
 @Environment(EnvType.CLIENT)
 public class AutoParkourClient implements ClientModInitializer {
@@ -32,8 +31,8 @@ public class AutoParkourClient implements ClientModInitializer {
 
         toggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.autoparkour.toggle",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_P,
+                InputConstants.Type.KEYBOARD,
+                InputConstants.KEY_P,
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath("autoparkour", "autoparkour"))
         ));
 
@@ -91,8 +90,8 @@ public class AutoParkourClient implements ClientModInitializer {
                             y -= 6;
                         }
 
-                        GuiAccessor gui = (GuiAccessor) client.gui;
-                        if (gui.getOverlayMessageTime() > 0 && gui.getOverlayMessageString() != null) {
+                        HudAccessor hud = (HudAccessor) client.gui.hud;
+                        if (hud.getOverlayMessageTime() > 0 && hud.getOverlayMessageString() != null) {
                             y -= 15; // Offset above the existing active actionbar
                         }
 
