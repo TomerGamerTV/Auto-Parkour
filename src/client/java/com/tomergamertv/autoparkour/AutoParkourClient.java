@@ -8,10 +8,12 @@ import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.KeyMapping;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.resources.Identifier;
@@ -21,7 +23,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 @Environment(EnvType.CLIENT)
 public class AutoParkourClient implements ClientModInitializer {
     public static KeyMapping toggleKey;
-    private int jumpCooldown = 0;
+    private static int jumpCooldown = 0;
     private int messageTicks = 0;
     private Component currentMessage = null;
 
@@ -52,11 +54,6 @@ public class AutoParkourClient implements ClientModInitializer {
             LocalPlayer player = client.player;
             if (player == null) return;
 
-            // Auto Sprint
-            if (ModConfig.INSTANCE.autoSprintEnabled && !player.isCrouching() && !player.isSprinting() && player.input.hasForwardImpulse() && !player.isInWater() && !player.isFallFlying()) {
-                player.setSprinting(true);
-            }
-
             if (jumpCooldown > 0) {
                 jumpCooldown--;
                 if (player.onGround()) {
@@ -65,13 +62,6 @@ public class AutoParkourClient implements ClientModInitializer {
                 }
             } else if (messageTicks > 0) {
                 messageTicks--;
-            }
-
-            // Auto Parkour: simulate a jump if we're falling off the edge
-            if (ModConfig.INSTANCE.autoParkourEnabled && player.onGround() && !player.input.keyPresses.jump() && jumpCooldown <= 0 && (ModConfig.INSTANCE.jumpWhileSneaking || !player.isCrouching())) {
-                if (player.getDeltaMovement().horizontalDistanceSqr() > 0.001) {
-                    checkAndJump(player, client);
-                }
             }
         });
 
@@ -102,24 +92,42 @@ public class AutoParkourClient implements ClientModInitializer {
         );
     }
 
-    private void checkAndJump(LocalPlayer player, Minecraft client) {
-        Vec3 velocity = player.getDeltaMovement();
-        if (velocity.horizontalDistanceSqr() < 0.00001) return;
+    /**
+     * Adds the automatic jump and sprint to this tick's input before the player moves, so the
+     * game handles them like key presses and the server is told about them.
+     */
+    public static Input applyAutomaticInput(ClientInput source, Input input) {
+        Minecraft client = Minecraft.getInstance();
+        LocalPlayer player = client.player;
+        if (player == null || client.level == null || player.input != source) return input;
 
-        Vec3 horizontalVec = new Vec3(velocity.x, 0, velocity.z);
-        Vec3 direction = horizontalVec.normalize();
-        Vec3 offset = direction.scale(ModConfig.INSTANCE.edgeDistance);
-        
-        Vec3 totalOffset = new Vec3(velocity.x, 0, velocity.z).add(offset);
-
-        AABB currentBox = player.getBoundingBox();
-        AABB aheadBox = currentBox.move(totalOffset.x, 0, totalOffset.z);
-        // Check for collisions below the predicted box, stretching down to the minimum depth
-        AABB dropBox = aheadBox.move(0, -0.05, 0).expandTowards(0, -ModConfig.INSTANCE.minDepth, 0);
-
-        if (client.level != null && !client.level.getBlockCollisions(player, dropBox).iterator().hasNext()) {
-            player.jumpFromGround();
+        boolean sprint = input.sprint() || shouldSprint(player, input);
+        boolean jump = input.jump();
+        if (!jump && shouldJump(player, client)) {
+            jump = true;
             jumpCooldown = ModConfig.INSTANCE.minimumJumpCooldown;
         }
+
+        return new Input(input.forward(), input.backward(), input.left(), input.right(), jump, input.shift(), sprint);
+    }
+
+    private static boolean shouldSprint(LocalPlayer player, Input input) {
+        return ModConfig.INSTANCE.autoSprintEnabled && input.forward() && !input.backward()
+                && !player.isCrouching() && !player.isInWater() && !player.isFallFlying();
+    }
+
+    private static boolean shouldJump(LocalPlayer player, Minecraft client) {
+        if (!ModConfig.INSTANCE.autoParkourEnabled || jumpCooldown > 0 || !player.onGround() || player.isPassenger()) return false;
+        if (player.isCrouching() && !ModConfig.INSTANCE.jumpWhileSneaking) return false;
+
+        Vec3 velocity = player.getDeltaMovement();
+        if (velocity.horizontalDistanceSqr() <= 0.001) return false;
+
+        Vec3 horizontal = new Vec3(velocity.x, 0, velocity.z);
+        Vec3 ahead = horizontal.add(horizontal.normalize().scale(ModConfig.INSTANCE.edgeDistance));
+
+        // Check for collisions below the predicted box, stretching down to the minimum depth
+        AABB dropBox = player.getBoundingBox().move(ahead.x, -0.05, ahead.z).expandTowards(0, -ModConfig.INSTANCE.minDepth, 0);
+        return !client.level.getBlockCollisions(player, dropBox).iterator().hasNext();
     }
 }
