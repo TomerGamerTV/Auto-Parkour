@@ -10,7 +10,7 @@ Edge jump, toggle key, auto sprint, on-screen messages and the settings screen o
 
 ## Broken
 
-Nothing known on this branch. The 26.2 branch has the unfixed defect FIX-001.
+Nothing known.
 
 ## Current Blockers
 
@@ -22,4 +22,4 @@ See `TESTING.md`.
 
 ## Next Recommended Actions
 
-Apply FIX-001 to the 26.2 branch.
+Port to the next Minecraft release when it is available.
