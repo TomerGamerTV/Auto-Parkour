@@ -1,7 +1,7 @@
 package com.tomergamertv.autoparkour;
 
 import com.tomergamertv.autoparkour.config.ModConfig;
-import com.tomergamertv.autoparkour.mixin.GuiAccessor;
+import com.tomergamertv.autoparkour.mixin.HudAccessor;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -91,8 +91,8 @@ public class AutoParkourClient implements ClientModInitializer {
                             y -= 6;
                         }
 
-                        GuiAccessor gui = (GuiAccessor) client.gui;
-                        if (gui.getOverlayMessageTime() > 0 && gui.getOverlayMessageString() != null) {
+                        HudAccessor hud = (HudAccessor) client.gui.hud;
+                        if (hud.getOverlayMessageTime() > 0 && hud.getOverlayMessageString() != null) {
                             y -= 15; // Offset above the existing active actionbar
                         }
 
