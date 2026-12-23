@@ -16,3 +16,14 @@ Platform: Linux x86_64, OpenJDK 27.0.1.1, Fabric Loader 0.20.1, Fabric API 0.170
 | Open the settings screen | Opened |
 
 Not tested: the built jar in a normal launcher install, multiplayer, Windows and macOS.
+
+## 2026-12-23 - Input check for FIX-002, Minecraft 26.4.1
+
+Same setup as above, in a singleplayer world. A temporary test read the last input received by the integrated server on every server tick. All 18 checks passed.
+
+- 10 automatic jumps, 5 walking and 5 sprinting, from different start positions: the server received the jump input on the same tick that the player rose.
+- 5 automatic sprints: the server received the sprint input on the same tick that sprinting started.
+- With the mod off there was no automatic jump, and holding space repeated jumps.
+- The settings screen opened.
+
+The previous 26.3 code failed all 15 input checks. Not tested on a multiplayer server or with an anti-cheat.
